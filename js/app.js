@@ -477,7 +477,8 @@ async function stageView(id, key, signal) {
   const mine = { ...(s.turns[key]?.me || {}) };
   const saved = draft.get(dk);
   if (saved.text != null && !mine.text) mine.text = saved.text;
-  let photo = mine.photo || null;
+  if (saved.format && !mine.format) mine.format = saved.format;
+  let photo = mine.photo || saved.photo || null;
   const theyAdded = !!s.turns[key]?.friend;
   const lead = theyAdded
     ? `${esc(s.friendName)} already added theirs. Now add yours.`
@@ -513,6 +514,7 @@ async function stageView(id, key, signal) {
     const f = formats.find((x) => x.id === r.value);
     $('#photo-wrap').hidden = r.value !== 'photo';
     answer.placeholder = r.value === 'text' ? st.placeholder : f.hint;
+    keepDraft();
   }));
   $('#photo').addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
@@ -522,6 +524,7 @@ async function stageView(id, key, signal) {
       $('#thumb').src = photo;
       $('#thumb').hidden = false;
       $('#photo-btn').textContent = 'Change photo';
+      keepDraft();
       refresh();
     } catch {
       toast('That photo couldn’t be opened. Try another one.');
@@ -536,7 +539,8 @@ async function stageView(id, key, signal) {
     answer.placeholder = on ? `dear ${s.friendName.toLowerCase()}, remember when we…` : st.placeholder;
     answer.focus();
   });
-  answer.addEventListener('input', () => draft.set(dk, { text: answer.value }));
+  const keepDraft = () => draft.set(dk, { text: answer.value, photo, format: $('input[name=format]:checked')?.value });
+  answer.addEventListener('input', keepDraft);
   $('#turn').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (submit.disabled) return;
@@ -758,7 +762,8 @@ async function waitView(id, key, signal) {
 async function meetupView(id) {
   const s = await getStripOr404(id);
   if (!s) return;
-  let photo = s.turns.meetup?.photo || null;
+  const mk = `${id}.meetup`;
+  let photo = s.turns.meetup?.photo || draft.get(mk).photo || null;
   shell({
     title: 'last frame', back: `#/s/${id}/wait/next`,
     body: `${progress('meetup')}
@@ -767,7 +772,7 @@ async function meetupView(id) {
       <div class="photo-pick"><img class="thumb" id="thumb" alt="Your meet-up photo" ${photo ? `src="${photo}"` : 'hidden'}>
         <label class="btn btn-secondary file-label" style="width:auto">${icon.camera}<span id="photo-btn">${photo ? 'Change photo' : 'Add a photo'}</span><input type="file" id="photo" accept="image/*"></label></div>
       <div class="field"><label class="label" for="cap">Caption <span class="muted">(optional)</span></label>
-        <input class="input" id="cap" maxlength="28" placeholder="e.g. badminton + supper" value="${esc(s.turns.meetup?.caption || draft.get(`${id}.meetup`).cap || '')}"></div>
+        <input class="input" id="cap" maxlength="28" placeholder="e.g. badminton + supper" value="${esc(s.turns.meetup?.caption || draft.get(mk).cap || '')}"></div>
       ${tip('enc', 'one photo of you two together finishes the strip.')}`,
     actions: `<button class="btn btn-primary" id="finish">Finish our photostrip</button>
       <a class="btn btn-tertiary" href="#/strips">We haven’t met up yet</a>`,
@@ -780,17 +785,19 @@ async function meetupView(id) {
       $('#thumb').src = photo;
       $('#thumb').hidden = false;
       $('#photo-btn').textContent = 'Change photo';
+      keepMeetup();
     } catch {
       toast('That photo couldn’t be opened. Try another one.');
     }
   });
-  $('#cap').addEventListener('input', (e) => draft.set(`${id}.meetup`, { cap: e.target.value }));
+  const keepMeetup = () => draft.set(mk, { cap: $('#cap').value, photo });
+  $('#cap').addEventListener('input', keepMeetup);
   const finish = async () => {
     const btn = $('#finish');
     btn.disabled = true;
     try {
       await store.updateStrip(id, { stage: 'done', turns: { meetup: { photo, caption: $('#cap').value.trim() } } });
-      draft.clear(`${id}.meetup`);
+      draft.clear(mk);
       go(`#/s/${id}/done`);
     } catch (e) {
       console.error(e);
