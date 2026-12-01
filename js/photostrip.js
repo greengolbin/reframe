@@ -143,10 +143,12 @@ export async function renderPhotostrip(strip, assets) {
   ctx.fillText("Let's pick up where we left off.", 252, 185);
 
   // the strip: 5 frames
-  // row 1 (now): you | friend, row 2 (then): you | friend, row 3 (next): the photo you take together
+  // row 1 (now): sender | friend, row 2 (then): sender | friend, row 3 (next): the photo you take together.
+  // The person who sent the invite is always on the left, so both people get the same image.
   const t = strip.turns || {};
-  const me = strip.myName || 'you';
-  const fr = strip.friendName;
+  const mine = strip.role !== 'friend'; // is the viewer the sender?
+  const left = { who: (mine ? strip.myName : strip.friendName) || 'a friend', part: (stage) => (mine ? t[stage]?.me : t[stage]?.friend) };
+  const right = { who: (mine ? strip.friendName : strip.myName) || 'a friend', part: (stage) => (mine ? t[stage]?.friend : t[stage]?.me) };
   const sx = 110, sy = 250, sw = 860, pad = 28, gap = 20, capH = 56;
   const hw = (sw - pad * 2 - gap) / 2, hh = 300; // half-width frames
   const fw = sw - pad * 2, fh = 390; // full-width meet-up frame
@@ -166,8 +168,8 @@ export async function renderPhotostrip(strip, assets) {
   let y = sy + pad;
   for (const stage of ['now', 'then']) {
     const pair = [
-      { who: me, part: t[stage]?.me },
-      { who: fr, part: t[stage]?.friend },
+      { who: left.who, part: left.part(stage) },
+      { who: right.who, part: right.part(stage) },
     ];
     for (let i = 0; i < 2; i++) {
       const x = sx + pad + i * (hw + gap);
@@ -186,7 +188,7 @@ export async function renderPhotostrip(strip, assets) {
   ctx.fillStyle = C.plumMuted;
   const d = new Date(strip.updatedAt || Date.now());
   const month = d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
-  ctx.fillText(`${me} & ${fr} · ${month}`, W / 2, y + 18);
+  ctx.fillText(`${left.who} & ${right.who} · ${month}`, W / 2, y + 18);
   ctx.restore();
 
   // footer
