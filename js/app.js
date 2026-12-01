@@ -289,10 +289,11 @@ async function start() {
         <div class="two-col">
           <div class="field"><label class="label" for="friend">Their name</label>
             <input class="input" id="friend" name="friend" autocomplete="off" maxlength="30" required placeholder="Wei Ling" value="${esc(pre.friendName || '')}" aria-describedby="friend-err"></div>
-          <div class="field"><label class="label" for="me">You <span class="muted">(optional)</span></label>
-            <input class="input" id="me" name="me" autocomplete="given-name" maxlength="30" placeholder="Jia Hui" value="${esc(me)}"></div>
+          <div class="field"><label class="label" for="me">You</label>
+            <input class="input" id="me" name="me" autocomplete="given-name" maxlength="30" required placeholder="Jia Hui" value="${esc(me)}" aria-describedby="me-err"></div>
         </div>
         <p class="error" id="friend-err" hidden>Add their name so we can personalise your message.</p>
+        <p class="error" id="me-err" hidden>Add your name so your friend knows who it’s from.</p>
         <fieldset class="chips"><legend>Last proper chat was…</legend>${radios('gap', gapOptions, pre.gap || 'year')}</fieldset>
         <fieldset class="chips"><legend>You two got close at…</legend>${radios('place', placeOptions, pre.place || 'secondary school')}</fieldset>
       </form>
@@ -310,6 +311,12 @@ async function start() {
       return;
     }
     const myName = String(f.get('me') || '').trim();
+    if (!myName) {
+      $('#me-err').hidden = false;
+      $('#me').setAttribute('aria-invalid', 'true');
+      $('#me').focus();
+      return;
+    }
     try { localStorage.setItem('reconnect.me', myName); } catch {}
     sessionStorage.removeItem('reconnect.prefill');
     const btn = $('.actions .btn-primary');
@@ -716,6 +723,9 @@ async function waitView(id, key, signal) {
   const you = s.myName || 'you';
 
   if (friend) {
+    // The person who sent the invite is always on the left, as on the finished strip.
+    const mineFrame = frame({ who: you, stage: st.label, text: me.text, photo: me.photo });
+    const theirFrame = frame({ who: s.friendName, stage: st.label, text: friend.text, photo: friend.photo, isNew: true });
     // Not a chat: the other person's part shows up as a new frame on the shared strip.
     // The conversation itself carries on in their own messaging app.
     shell({
@@ -724,8 +734,7 @@ async function waitView(id, key, signal) {
         <div class="stack-sm" style="gap:2px"><h1 class="display">${esc(s.friendName)} added theirs</h1>
         <p class="body muted" style="margin:0">Their frame is on your photostrip now.${me.askBack ? ' They answered your ask-back too.' : ''}${friend.askBack ? ` They asked: “${esc(friend.askBack)}”` : ''}</p></div>
         <div class="frames">
-          ${frame({ who: you, stage: st.label, text: me.text, photo: me.photo })}
-          ${frame({ who: s.friendName, stage: st.label, text: friend.text, photo: friend.photo, isNew: true })}
+          ${roleOf(s) === 'owner' ? mineFrame + theirFrame : theirFrame + mineFrame}
         </div>
         <div class="handoff">${icon.chat}<p>Something to reply to? Keep the chat going in your DMs.</p><a href="${IG_DM}" target="_blank" rel="noopener">Open Instagram</a></div>`,
       actions: `<a class="btn btn-primary" href="#/s/${id}/stage/${nextKey}">On to stage ${st.n + 1}: ${stages[nextKey].label}</a>`,
