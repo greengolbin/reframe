@@ -80,8 +80,8 @@ export const stages = {
 };
 
 export const formats = [
+  { id: 'photo', label: 'Photo', hint: 'Say what it is (optional)' },
   { id: 'text', label: 'Text', hint: 'Type a few words' },
-  { id: 'photo', label: 'Photo', hint: 'Add a photo from your phone' },
   { id: 'place', label: 'Place', hint: 'Name a place, e.g. the canteen chicken rice stall' },
   { id: 'song', label: 'Song', hint: 'A song that takes you back' },
 ];

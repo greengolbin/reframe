@@ -12,6 +12,23 @@ const ASSETS = {
 };
 const ORDER = ['now', 'then', 'next'];
 const IG_DM = 'https://www.instagram.com/direct/inbox/';
+// Which chat app the person used to send the invite. Kept on this device only, and only when they tapped
+// an app button; the phone's share sheet doesn't tell us. A friend is only known to be on Instagram if
+// they opened the link inside Instagram's own browser.
+const CHANNELS = { instagram: 'Instagram', whatsapp: 'WhatsApp', telegram: 'Telegram' };
+const rememberChannel = (id, ch) => { try { localStorage.setItem(`reframe.channel.${id}`, ch); } catch { /* ignore */ } };
+function chatApp(s) {
+  let ch = null;
+  if (roleOf(s) === 'friend') ch = /Instagram/i.test(navigator.userAgent) ? 'instagram' : null;
+  else { try { ch = localStorage.getItem(`reframe.channel.${s.id}`); } catch { /* ignore */ } }
+  return CHANNELS[ch] ? { name: CHANNELS[ch], open: ch === 'instagram' } : null;
+}
+// A line pointing back to the chat. The Open button only appears for Instagram, the one app we can link to.
+function handoff(s, known, unknown) {
+  const app = chatApp(s);
+  const text = app ? known.replace('{app}', app.name) : unknown.replace('{got}', roleOf(s) === 'friend' ? 'got' : 'sent');
+  return `<div class="handoff">${icon.chat}<p>${text}</p>${app?.open ? `<a href="${IG_DM}" target="_blank" rel="noopener">Open Instagram</a>` : ''}</div>`;
+}
 
 /* ---------------- helpers ---------------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -348,8 +365,8 @@ async function invite(id) {
     body: `<div class="stack-sm" style="gap:2px"><h1 class="heading">pick an opener</h1>
       <p class="body muted" style="margin:0">Tap one, make it sound like you, then send. Your link is added for you.</p></div>
       <div aria-label="Opening messages" role="group" class="stack-sm" id="openers" style="gap:8px"></div>`,
-    actions: `<button class="btn btn-primary" id="send-main" type="button">Send on Instagram</button>
-      <div class="row"><button class="btn btn-tertiary" data-app="whatsapp" type="button">WhatsApp</button>
+    actions: `<button class="btn btn-primary" id="send-main" type="button">${navigator.share ? 'Send' : 'Send on Instagram'}</button>
+      <div class="row">${navigator.share ? '<button class="btn btn-tertiary" data-app="instagram" type="button">Instagram</button>' : ''}<button class="btn btn-tertiary" data-app="whatsapp" type="button">WhatsApp</button>
       <button class="btn btn-tertiary" data-app="telegram" type="button">Telegram</button>
       <button class="btn btn-tertiary" data-app="copy" type="button">Copy</button></div>`,
   });
@@ -384,19 +401,25 @@ async function invite(id) {
   const copy = async () => {
     try { await navigator.clipboard.writeText(full()); return true; } catch { return false; }
   };
-  $('#send-main').addEventListener('click', async () => {
-    if (navigator.share) {
-      try { await navigator.share({ text: message(), url: linkTo(id) }); return done(); } catch (e) { if (e.name === 'AbortError') return; }
-    }
+  const viaInstagram = async () => {
     const ok = await copy();
     toast(ok ? 'Message copied. Paste it into your Instagram DM.' : 'Copy your message, then paste it into Instagram.');
     window.open(IG_DM, '_blank', 'noopener');
+    rememberChannel(id, 'instagram');
     done();
+  };
+  $('#send-main').addEventListener('click', async () => {
+    if (navigator.share) {
+      // The share sheet lets them pick any app, so we don't know which one they used.
+      try { await navigator.share({ text: message(), url: linkTo(id) }); return done(); } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    viaInstagram();
   });
   $$('[data-app]').forEach((b) => b.addEventListener('click', async () => {
     const a = b.dataset.app;
-    if (a === 'whatsapp') window.open(`https://wa.me/?text=${encodeURIComponent(full())}`, '_blank', 'noopener');
-    if (a === 'telegram') window.open(`https://t.me/share/url?url=${encodeURIComponent(linkTo(id))}&text=${encodeURIComponent(message())}`, '_blank', 'noopener');
+    if (a === 'instagram') return viaInstagram();
+    if (a === 'whatsapp') { window.open(`https://wa.me/?text=${encodeURIComponent(full())}`, '_blank', 'noopener'); rememberChannel(id, 'whatsapp'); }
+    if (a === 'telegram') { window.open(`https://t.me/share/url?url=${encodeURIComponent(linkTo(id))}&text=${encodeURIComponent(message())}`, '_blank', 'noopener'); rememberChannel(id, 'telegram'); }
     if (a === 'copy') toast((await copy()) ? 'Copied. Paste it wherever you chat.' : 'Couldn’t copy automatically. Select the text and copy it.');
     done();
   }));
@@ -409,7 +432,7 @@ async function sent(id) {
   shell({
     title: 'invite sent', back: `#/s/${id}/invite`,
     body: `<h1 class="display">sent. that’s the hardest part done.</h1>
-      <p class="body muted" style="margin:0">${esc(s.friendName)} gets your message in their DMs, with a link to your shared photostrip. You add the first frame, then it’s their turn.</p>
+      <p class="body muted" style="margin:0">${esc(s.friendName)} gets your message with a link to your shared photostrip. You add the first frame, then it’s their turn.</p>
       <div class="polaroids" aria-hidden="true">
         <figure class="polaroid tilt-l" style="margin:0"><div class="ph empty">+</div><figcaption>now</figcaption></figure>
         <figure class="polaroid" style="margin:0"><div class="ph empty">+</div><figcaption>then</figcaption></figure>
@@ -497,11 +520,11 @@ async function stageView(id, key, signal) {
       <p class="body muted" style="margin:0">${lead}</p></div>
       <form id="turn" class="card card-yellow stack-sm" style="gap:10px" novalidate>
         <label class="subheading" for="answer">${esc(st.question)}</label>
-        <fieldset class="chips scroll" aria-label="How do you want to answer?">${formats.map((f) => `<label class="chip"><input type="radio" name="format" value="${f.id}" ${(mine.format || 'text') === f.id ? 'checked' : ''}><span>${f.label}</span></label>`).join('')}</fieldset>
-        <div id="photo-wrap" class="photo-pick" ${mine.format === 'photo' ? '' : 'hidden'}>
+        <fieldset class="chips scroll" aria-label="How do you want to answer?">${formats.map((f) => `<label class="chip"><input type="radio" name="format" value="${f.id}" ${(mine.format || 'photo') === f.id ? 'checked' : ''}><span>${f.label}</span></label>`).join('')}</fieldset>
+        <div id="photo-wrap" class="photo-pick" ${(mine.format || 'photo') === 'photo' ? '' : 'hidden'}>
           <img class="thumb" id="thumb" alt="Your photo" ${photo ? `src="${photo}"` : 'hidden'}>
           <label class="btn btn-secondary file-label" style="width:auto;min-height:40px;padding:8px 16px">${icon.camera}<span id="photo-btn">${photo ? 'Change photo' : 'Add a photo'}</span><input type="file" id="photo" accept="image/*"></label></div>
-        <textarea class="textarea" id="answer" name="answer" maxlength="280" placeholder="${esc(st.placeholder)}" ${mine.note ? 'style="font:400 21px/1.2 var(--font-hand)"' : ''}>${esc(mine.text || '')}</textarea>
+        <textarea class="textarea" id="answer" name="answer" maxlength="280" placeholder="${esc((mine.format || 'photo') === 'text' ? st.placeholder : formats.find((f) => f.id === (mine.format || 'photo')).hint)}" ${mine.note ? 'style="font:400 21px/1.2 var(--font-hand)"' : ''}>${esc(mine.text || '')}</textarea>
         <div class="row" style="flex-wrap:wrap;gap:6px">
           <button type="button" class="chip-btn" id="askback" aria-pressed="${mine.askBack ? 'true' : 'false'}" style="flex:1 1 auto">${icon.chat} Ask back: “${esc(st.askBack)}”</button>
           ${key === 'then' ? `<button type="button" class="chip-btn" id="note-toggle" aria-pressed="${mine.note ? 'true' : 'false'}" style="flex:0 0 auto">${icon.pen} Write it as a note</button>` : ''}
@@ -552,7 +575,8 @@ async function stageView(id, key, signal) {
     e.preventDefault();
     if (submit.disabled) return;
     submit.disabled = true;
-    const format = $('input[name=format]:checked')?.value || 'text';
+    const picked = $('input[name=format]:checked')?.value || 'photo';
+    const format = photo ? 'photo' : picked === 'photo' ? 'text' : picked;
     try {
       await store.saveTurn(id, key, 'me', {
         text: answer.value.trim(),
@@ -687,7 +711,7 @@ async function waitPlan(s, signal) {
           ${frame({ who: owner ? you : them, stage: 'next', plan: { idea: plan.idea, time: plan.time } })}
           ${frame({ who: owner ? them : you, stage: 'next', text: reply.text || '“I’m in!”', isNew: owner })}
         </div>
-        <div class="handoff">${icon.chat}<p>Pick a time and place in your chat.</p><a href="${IG_DM}" target="_blank" rel="noopener">Open Instagram</a></div>`,
+        ${handoff(s, 'Pick a time and place in your {app} chat.', 'Pick a time and place in the chat where you {got} the link.')}`,
       actions: `<a class="btn btn-primary" href="#/s/${id}/meetup">We met up · add our photo</a><a class="btn btn-tertiary" href="#/strips">Do this after the meet-up</a>`,
     });
     return;
@@ -736,7 +760,7 @@ async function waitView(id, key, signal) {
         <div class="frames">
           ${roleOf(s) === 'owner' ? mineFrame + theirFrame : theirFrame + mineFrame}
         </div>
-        <div class="handoff">${icon.chat}<p>Something to reply to? Keep the chat going in your DMs.</p><a href="${IG_DM}" target="_blank" rel="noopener">Open Instagram</a></div>`,
+        ${handoff(s, 'Something to reply to? Keep the chat going in {app}.', 'Something to reply to? Keep it going where you {got} the link.')}`,
       actions: `<a class="btn btn-primary" href="#/s/${id}/stage/${nextKey}">On to stage ${st.n + 1}: ${stages[nextKey].label}</a>`,
     });
     return;
