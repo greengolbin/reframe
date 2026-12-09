@@ -972,8 +972,8 @@ async function doneView(id, signal) {
 /* ---------------- 10 FAQ ---------------- */
 async function faqView() {
   shell({
-    title: 'faq', back: '#/',
-    body: `<h1 class="visually-hidden">faq</h1>
+    title: 'reconnecting faq', back: '#/',
+    body: `<h1 class="visually-hidden">Reconnecting FAQ</h1>
       <div class="search"><label class="visually-hidden" for="q">Search the tips</label>${icon.search}
         <input class="input" id="q" type="search" placeholder="Search, e.g. ‘it’s been a year’" autocomplete="off"></div>
       <fieldset class="chips scroll"><legend class="visually-hidden">Filter by topic</legend>
