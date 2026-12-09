@@ -112,7 +112,7 @@ function saveSheet(src, { story = false } = {}) {
   const d = document.createElement('dialog');
   d.className = 'sheet';
   d.setAttribute('aria-labelledby', 'sheet-title');
-  d.innerHTML = `<div class="sheet-head"><h2 id="sheet-title" class="h2">${story ? 'Save it, then post it' : 'Save your strip'}</h2>
+  d.innerHTML = `<div class="sheet-head"><h2 id="sheet-title" class="h2">${story ? 'save it, then post it' : 'save your strip'}</h2>
       <button class="icon-btn" type="button" data-close aria-label="Close">${icon.close}</button></div>
     <img class="sheet-img" src="${src}" alt="Your photostrip">
     <ol class="sheet-steps"><li>Press and hold the strip above.</li><li>${hold}</li>${story ? `<li>Open Instagram and add it to your Story with ${esc(site.hashtag)}.</li>` : ''}</ol>
@@ -161,7 +161,7 @@ function reportSheet(opener) {
   const d = document.createElement('dialog');
   d.className = 'sheet';
   d.setAttribute('aria-labelledby', 'sheet-title');
-  d.innerHTML = `<div class="sheet-head"><h2 id="sheet-title" class="h2">Something not working?</h2>
+  d.innerHTML = `<div class="sheet-head"><h2 id="sheet-title" class="h2">something not working?</h2>
       <button class="icon-btn" type="button" data-close aria-label="Close">${icon.close}</button></div>
     <form class="stack-sm" style="gap:10px" novalidate>
       <label class="label" for="report-note">What went wrong?</label>
@@ -229,7 +229,7 @@ function progress(current) {
 
 const lockup = () => `<div class="lockup" aria-label="${esc(site.campaign)} ${esc(site.tagline)}">
   <img src="${ASSETS.logo}" alt="" width="48" height="35"><span class="sep" aria-hidden="true"></span>
-  <span><span class="name">This Is<br>Random But…</span><span class="tag-line">${esc(site.tagline)}</span></span></div>`;
+  <span><span class="name">this is<br>random but…</span><span class="tag-line">${esc(site.tagline)}</span></span></div>`;
 
 const tip = (mascot, text) => `<div class="tip"><img src="${ASSETS[mascot]}" alt="" width="50" height="45"><p class="bubble bubble-them">${esc(text)}</p></div>`;
 const demoPill = () => MODE === 'demo' ? `<a class="demo-pill" href="#/about">Demo mode · nothing leaves this device</a>` : '';
@@ -972,8 +972,8 @@ async function doneView(id, signal) {
 /* ---------------- 10 FAQ ---------------- */
 async function faqView() {
   shell({
-    title: 'reconnecting FAQ', back: '#/',
-    body: `<h1 class="visually-hidden">Reconnecting FAQ</h1>
+    title: 'faq', back: '#/',
+    body: `<h1 class="visually-hidden">faq</h1>
       <div class="search"><label class="visually-hidden" for="q">Search the tips</label>${icon.search}
         <input class="input" id="q" type="search" placeholder="Search, e.g. ‘it’s been a year’" autocomplete="off"></div>
       <fieldset class="chips scroll"><legend class="visually-hidden">Filter by topic</legend>
@@ -1013,7 +1013,7 @@ async function stripsView() {
     title: 'your photostrips', back: '#/',
     body: `<h1 class="heading">your photostrips</h1>
       ${strips.length ? `<div class="stack-sm" style="gap:8px">${rows.join('')}</div>` : `${tip('ovr', 'nothing here yet. your first photostrip is one message away.')}`}
-      ${LIVE && strips.length ? `<div class="card stack-sm" style="gap:8px"><h2 class="subheading">Using another phone or browser?</h2>
+      ${LIVE && strips.length ? `<div class="card stack-sm" style="gap:8px"><h2 class="subheading">using another phone or browser?</h2>
         <p class="small muted" style="margin:0">Photostrips are tied to the browser you made them in. Copy a return link to open one somewhere else. Keep it private: anyone with it can open that strip.</p>
         ${strips.map((s) => `<button class="btn btn-tertiary" style="justify-content:flex-start;min-height:40px" data-return="${s.id}" data-role="${roleOf(s)}">Copy return link · ${esc(s.friendName)}</button>`).join('')}</div>` : ''}`,
     actions: `<a class="btn btn-primary" href="#/start">Start a new photostrip</a>`,
@@ -1032,21 +1032,21 @@ async function aboutView() {
     body: `<h1 class="heading">about re:frame</h1>
       <p class="body" style="margin:0">${esc(site.disclaimer)}</p>
       ${LIVE ? `
-      <div class="card stack-sm"><h2 class="subheading">What we keep</h2>
+      <div class="card stack-sm"><h2 class="subheading">what we keep</h2>
         <p class="small muted" style="margin:0">Names you type, your words, your photos, simple counts like “link opened” so we can see if the pilot works, and any problem reports you send. No accounts, no contact details, no tracking of what you do elsewhere.</p></div>
-      <div class="card stack-sm"><h2 class="subheading">Who can see it</h2>
+      <div class="card stack-sm"><h2 class="subheading">who can see it</h2>
         <p class="small muted" style="margin:0">Only the two of you, through your private links. Nothing is posted anywhere unless you both say yes on the finished strip. Photos are stored privately and shown through short-lived links.</p></div>
-      <div class="card stack-sm"><h2 class="subheading">How long</h2>
+      <div class="card stack-sm"><h2 class="subheading">how long</h2>
         <p class="small muted" style="margin:0">Everything is deleted after the pilot, by ${esc(site.retention)}. You can delete your photostrips earlier, below.</p></div>
-      <div class="card stack-sm"><h2 class="subheading">Where it runs</h2>
+      <div class="card stack-sm"><h2 class="subheading">where it runs</h2>
         <p class="small muted" style="margin:0">Data is stored with Supabase (Singapore). A Cloudflare check confirms you’re a person before a strip is created.</p></div>
       <button class="btn btn-secondary" id="delete-all" type="button">Delete all my photostrips</button>
       <button class="btn btn-tertiary" id="forget" type="button">Sign out of this browser</button>`
       : `
-      <div class="card stack-sm"><h2 class="subheading">Demo mode</h2>
+      <div class="card stack-sm"><h2 class="subheading">demo mode</h2>
         <p class="small muted" style="margin:0">Everything you type and any photos you add stay in this browser on this device. Nothing is sent to a server unless you send us a problem report, and your friend’s side is simulated so you can try the full journey on your own.</p></div>
       <button class="btn btn-secondary" id="reset">Clear demo data on this device</button>`}
-      <div class="card stack-sm"><h2 class="subheading">Something not working?</h2>
+      <div class="card stack-sm"><h2 class="subheading">something not working?</h2>
         <p class="small muted" style="margin:0">Tell us what happened and we’ll look into it. ${reportLink('Report a problem')}</p></div>`,
   });
   $('#reset')?.addEventListener('click', async () => {

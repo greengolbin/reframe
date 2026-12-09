@@ -138,9 +138,9 @@ export async function renderPhotostrip(strip, assets) {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.font = '600 52px Fredoka';
-  ctx.fillText('This Is Random But…', 250, 135);
+  ctx.fillText('this is random but…', 250, 135);
   ctx.font = '700 40px Caveat';
-  ctx.fillText("Let's pick up where we left off.", 252, 185);
+  ctx.fillText('let’s pick up where we left off.', 252, 185);
 
   // the strip: 5 frames
   // row 1 (now): sender | friend, row 2 (then): sender | friend, row 3 (next): the photo you take together.

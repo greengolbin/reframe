@@ -3,8 +3,8 @@
 // lowercase headlines, casual, non-judgemental.
 
 export const site = {
-  campaign: 'This Is Random But…',
-  tagline: "Let’s pick up where we left off.",
+  campaign: 'this is random but…',
+  tagline: 'let’s pick up where we left off.',
   tool: 're:frame',
   // TODO(team): confirm the campaign hashtag before launch.
   hashtag: '#ThisIsRandomBut',
