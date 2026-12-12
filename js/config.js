@@ -1,10 +1,10 @@
 // Public configuration. Everything here is safe to publish: the publishable key
 // only works through the access rules in supabase/migrations/001_init.sql, and the
 // Turnstile site key is public by design. Secrets never go in this repo.
-// Launch switch. Keep false until the 17 Dec 2026 go-live so the public demo stays as it is.
+// Launch switch. true = live for everyone (flipped on 12 Dec 2026, ahead of the 17 Dec go-live).
 // ?live in the address turns live mode on for this browser (remembered); ?demo turns it off.
 // Invite links (#/j/…) and return links (#/r/…) always open live mode.
-const LIVE_BY_DEFAULT = false;
+const LIVE_BY_DEFAULT = true;
 
 // ?reset clears everything re:frame keeps on this device (demo strips, saved links, session, tags),
 // then reloads without it. Use it on pitch and booth demo phones before presenting.

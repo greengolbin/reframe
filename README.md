@@ -65,7 +65,7 @@ No build step and no dependencies. GitHub Pages serves the files as they are.
 
 ## Live two-person mode (Supabase)
 
-- Off by default until go-live. Turn it on for a browser with `?live` on the address (for example `https://greengolbin.github.io/reframe/?live`); `?demo` turns it off again. Friend links (`#/j/…`) and return links (`#/r/…`) always open live mode. To launch for everyone, set `LIVE_BY_DEFAULT = true` in `js/config.js`.
+- On by default since 12 Dec 2026. Add `?demo` to the address to switch a browser to the demo store (remembered); `?live` switches it back. Friend links (`#/j/…`) and return links (`#/r/…`) always open live mode. The switch is `LIVE_BY_DEFAULT` in `js/config.js`.
 - Database: `supabase/migrations/001_init.sql` (tables, access rules, functions, private photo bucket), `002_kpi_and_ping.sql` (ping), `003_deck_kpis.sql` (link cap, KPI views matching the proposal deck) and `004_problem_reports.sql` (problem reports). All access is through functions; the browser never reads tables directly.
 - Each invite or return link opens in at most 3 browsers per person (for example Instagram's in-app browser, Safari and Chrome). After that it shows "this link has been used".
 - A strip only finishes with a photo of the pair, as in the deck.
