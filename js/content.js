@@ -33,22 +33,28 @@ export const placeOptions = [
   { id: 'somewhere else', label: 'somewhere else' },
 ];
 
-// Openers are personalised with the friend's name and where you got close.
+// Openers are personalised with the friend's name, the gap and where you got close.
+// Keep them sounding like a text, and never claim a memory that may not exist.
+// "___" is a blank: the sender has to fill it in before the message can be sent.
 export function openers({ friendName, gap, place }) {
-  const where = place && place !== 'somewhere else' ? place : 'back then';
-  const long = gap === 'years' ? 'it has been forever, but ' : '';
+  const since = { months: 'it’s been a few months', years: 'it’s been forever' }[gap] || 'it’s been like a year';
+  const where = { 'secondary school': 'sec school', 'primary school': 'pri school', 'a CCA': 'our CCA', 'poly or JC': 'poly/JC' }[place] || 'our old';
   return [
     {
-      tag: 'Something reminded me',
-      text: `this is random but… walked past our old bubble tea place and thought of you. how’ve you been?`,
+      tag: 'Just say hi',
+      text: `eh ${friendName}! you popped into my head. how’ve you been? also found this photo strip thing, do it with me?`,
     },
     {
-      tag: 'Honest and light',
-      text: `okay random, but ${long}I miss our ${where === 'back then' ? 'old' : where} chats. up for a little throwback?`,
+      tag: 'Saw their story',
+      text: `saw your insta story, you went to ___?? how was it? also found this photo strip thing, do it with me?`,
     },
     {
-      tag: 'Lead with a memory',
-      text: `found an old photo of us from ${where}. made us a photostrip, your turn ${friendName}!`,
+      tag: 'Be honest',
+      text: `hey ${friendName}, ${since} and i didn’t know how to start, so i’m using this. join me?`,
+    },
+    {
+      tag: 'Where you met',
+      text: `${friendName}!! was thinking about ${where} days. wanna do this photo strip with me?`,
     },
   ];
 }
@@ -112,56 +118,56 @@ export const faq = [
     cat: 'Awkward gaps',
     q: "we haven’t talked in a year. how do I reach out?",
     a: 'Lead with a specific reason, not an apology. Mention what reminded you of them, then ask one easy question they can answer quickly.',
-    try: 'walked past our old bubble tea place today. still obsessed with brown sugar milk?',
+    try: 'eh something reminded me of you today. how’s life?',
   },
   {
     id: 'introvert',
     cat: 'Starting',
     q: 'my friend is quite introverted. how do I start without it being awkward?',
     a: 'Keep the first message low pressure: something they can reply to in one line, with no need for a long catch-up. A shared interest or a recent post of theirs is an easy way in.',
-    try: 'saw your post about the new album. is it as good as everyone says?',
+    try: 'that story looks fun, where was it?',
   },
   {
     id: 'one-word',
     cat: 'Keeping it going',
     q: 'what if they reply with one word?',
     a: 'A short reply is not a rejection. People reply quickly when they are busy. Ask one more open question, or suggest something concrete so the chat has somewhere to go.',
-    try: 'haha fair. free for supper sometime next week?',
+    try: 'haha fair. supper next week? you pick the day',
   },
   {
     id: 'why-now',
     cat: 'Starting',
     q: 'won’t it be weird to message out of nowhere?',
     a: 'Most people are glad to hear from an old friend, even if they would not have messaged first. Giving a small reason ("this reminded me of you") answers the “why now?” before they wonder.',
-    try: 'this is random but this song came on and I thought of our CCA bus rides',
+    try: 'this is random but a song just came on and i thought of you',
   },
   {
     id: 'changed',
     cat: 'Awkward gaps',
     q: "what if they’ve changed a lot?",
     a: 'You both have. Start with what they are up to now instead of trying to pick up exactly where you left off, and be curious rather than comparing.',
-    try: 'heard you’re doing design now?? that’s so cool, how did that happen',
+    try: 'eh what are you doing these days? i’m so outdated',
   },
   {
     id: 'no-reply',
     cat: 'Keeping it going',
     q: 'they haven’t replied. should I text again?',
     a: 'Give it a few days. People get busy. One light follow-up is fine; after that, leave the door open without pushing.',
-    try: 'no stress if you’re swamped! just wanted to say hi',
+    try: 'no rush if you’re swamped, just wanted to say hi',
   },
   {
     id: 'make-plans',
     cat: 'Keeping it going',
     q: 'we chatted, but how do we actually meet up?',
     a: 'Suggest one specific thing and a rough time. “We should meet sometime” rarely happens; “bubble tea after your exams?” usually does.',
-    try: 'bubble tea after your exams? my treat this time',
+    try: 'free after exams? let’s get bubble tea',
   },
   {
     id: 'group',
     cat: 'Starting',
     q: 'should I message them alone or in our old group chat?',
     a: 'A direct message feels more personal and is easier to reply to. Group chats are good once you have something to plan together.',
-    try: 'not the group chat this time, just wanted to check in with you!',
+    try: 'not putting this in the group lol, just wanted to ask how you are',
   },
 ];
 

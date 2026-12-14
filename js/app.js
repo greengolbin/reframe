@@ -382,6 +382,7 @@ async function invite(id) {
       sel = +b.dataset.i;
       draw();
       $('#msg').focus();
+      selectBlank();
     }));
     const ta = $('#msg');
     const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
@@ -389,6 +390,20 @@ async function invite(id) {
     fit();
   };
   draw();
+  // Openers with a "___" blank can't be sent until the sender fills it in.
+  const selectBlank = () => {
+    const ta = $('#msg');
+    const m = /_{2,}/.exec(ta.value);
+    if (m) ta.setSelectionRange(m.index, m.index + m[0].length);
+    return !!m;
+  };
+  const unfilled = () => {
+    if (!/_{2,}/.test(texts[sel])) return false;
+    $('#msg').focus();
+    selectBlank();
+    toast('Fill in the blank first.');
+    return true;
+  };
   const message = () => texts[sel].trim();
   const full = () => `${message()}\n${linkTo(id)}`;
   if (LIVE && !linkTo(id)) { toast('This browser can’t find your link. Start a new photostrip.'); }
@@ -409,6 +424,7 @@ async function invite(id) {
     done();
   };
   $('#send-main').addEventListener('click', async () => {
+    if (unfilled()) return;
     if (navigator.share) {
       // The share sheet lets them pick any app, so we don't know which one they used.
       try { await navigator.share({ text: message(), url: linkTo(id) }); return done(); } catch (e) { if (e.name === 'AbortError') return; }
@@ -416,6 +432,7 @@ async function invite(id) {
     viaInstagram();
   });
   $$('[data-app]').forEach((b) => b.addEventListener('click', async () => {
+    if (unfilled()) return;
     const a = b.dataset.app;
     if (a === 'instagram') return viaInstagram();
     if (a === 'whatsapp') { window.open(`https://wa.me/?text=${encodeURIComponent(full())}`, '_blank', 'noopener'); rememberChannel(id, 'whatsapp'); }
@@ -992,7 +1009,7 @@ async function faqView() {
     list.innerHTML = items.map((f, i) => `<details class="faq-item" ${i === 0 && !q ? 'open' : ''}><summary>${esc(f.q)}</summary>
       <div class="faq-body"><p class="small muted" style="margin:0">${esc(f.a)}</p>
       <p class="bubble bubble-me" style="max-width:none;font-size:14px"><span class="who">Try</span>${esc(f.try)}</p>
-      <button class="btn btn-tertiary" style="justify-content:flex-start;text-decoration:underline;min-height:40px;padding:6px 0" data-use="${esc(f.id)}">Use this as my opener</button></div></details>`).join('');
+      ${f.cat === 'Keeping it going' ? '' : `<button class="btn btn-tertiary" style="justify-content:flex-start;text-decoration:underline;min-height:40px;padding:6px 0" data-use="${esc(f.id)}">Use this as my opener</button>`}</div></details>`).join('');
     $$('[data-use]', list).forEach((b) => b.addEventListener('click', () => {
       const f = faq.find((x) => x.id === b.dataset.use);
       sessionStorage.setItem('reconnect.opener', f.try);
