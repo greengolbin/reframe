@@ -105,6 +105,38 @@ const IN_APP = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|BytedanceWebview|TikTok|Sn
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 
+// The link people paste into Instagram's link sticker. Always the public home page, never a
+// private strip link. ?ref=story lets us count visits that come from Stories.
+const storyLink = () => `${location.origin}${location.pathname}?ref=story`;
+const STICKER_STEP = 'In Instagram, tap the sticker icon, choose <b>Link</b>, paste, then drag it onto the yellow button.';
+const copyText = async (text) => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };
+
+// Shown before sharing to a Story, because once Instagram opens we can't show anything.
+async function storySheet(onContinue) {
+  const link = storyLink();
+  const copied = await copyText(link);
+  document.querySelector('dialog.sheet')?.remove();
+  const d = document.createElement('dialog');
+  d.className = 'sheet';
+  d.setAttribute('aria-labelledby', 'sheet-title');
+  d.innerHTML = `<div class="sheet-head"><h2 id="sheet-title" class="h2">let others find re:frame</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close">${icon.close}</button></div>
+    <p class="small" style="margin:0" role="status" id="link-state">${copied ? 'Link copied.' : 'Copy this link first.'}</p>
+    <p class="small muted" style="margin:0;user-select:all;overflow-wrap:anywhere">${esc(link)}</p>
+    <ol class="sheet-steps"><li>Add your strip to your Story.</li><li>${STICKER_STEP}</li></ol>
+    <button class="btn btn-primary" type="button" id="story-go">Continue</button>
+    <button class="btn btn-tertiary" type="button" id="story-copy">Copy link again</button>`;
+  document.body.append(d);
+  d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+  d.addEventListener('close', () => d.remove());
+  d.querySelector('#story-copy').addEventListener('click', async () => {
+    d.querySelector('#link-state').textContent = (await copyText(link)) ? 'Link copied.' : 'Couldn’t copy. Press and hold the link to copy it.';
+  });
+  // A fresh tap, so the phone still allows the share sheet to open.
+  d.querySelector('#story-go').addEventListener('click', () => { d.close(); onContinue(); });
+  d.showModal();
+}
+
 // In-page sheet for saving the strip where the browser can't save files directly.
 function saveSheet(src, { story = false } = {}) {
   document.querySelector('dialog.sheet')?.remove();
@@ -115,7 +147,7 @@ function saveSheet(src, { story = false } = {}) {
   d.innerHTML = `<div class="sheet-head"><h2 id="sheet-title" class="h2">${story ? 'save it, then post it' : 'save your strip'}</h2>
       <button class="icon-btn" type="button" data-close aria-label="Close">${icon.close}</button></div>
     <img class="sheet-img" src="${src}" alt="Your photostrip">
-    <ol class="sheet-steps"><li>Press and hold the strip above.</li><li>${hold}</li>${story ? `<li>Open Instagram and add it to your Story with ${esc(site.hashtag)}.</li>` : ''}</ol>
+    <ol class="sheet-steps"><li>Press and hold the strip above.</li><li>${hold}</li>${story ? `<li>Open Instagram and add it to your Story.</li><li>${STICKER_STEP}</li>` : ''}</ol>
     <button class="btn btn-primary" type="button" data-close>Done</button>`;
   document.body.append(d);
   d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
@@ -250,7 +282,11 @@ async function compressImage(file, max = 1000) {
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * s);
   c.height = Math.round(bmp.height * s);
-  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const g = c.getContext('2d');
+  // JPEG has no transparency, so see-through areas would turn black without a white base.
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(bmp, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', 0.8);
 }
 
@@ -877,7 +913,7 @@ async function doneView(id, signal) {
     body: `${progress('done')}
       <h1 class="display">your photostrip is done!</h1>
       <div class="strip-preview"><p class="muted small" id="rendering">Making your strip…</p></div>
-      <p class="small muted" style="margin:0">It’s private to you two. For the Photostrip Challenge, share it to your Story${site.igHandle ? ` and tag ${esc(site.igHandle)}` : ''} with ${esc(site.hashtag)}.${MODE === 'demo' ? ` In the real version, ${esc(them)} is asked first.` : ' Posting needs a yes from both of you.'}</p>
+      <p class="small muted" style="margin:0">It’s private to you two. For the Photostrip Challenge, share it to your Story${site.igHandle ? ` and tag ${esc(site.igHandle)}` : ''}.${MODE === 'demo' ? ` In the real version, ${esc(them)} is asked first.` : ' Posting needs a yes from both of you.'}</p>
       ${LIVE ? `<div class="card stack-sm" style="gap:8px">
         <label class="switch-row"><input type="checkbox" id="share-ok" ${shareOk.me ? 'checked' : ''}><span>I’m happy for this strip, with both our photos and words, to be posted on Instagram.</span></label>
         <p class="status-row ${shareOk.friend ? 'ok' : ''}" id="friend-ok" role="status"><span class="dot"></span><span id="friend-ok-text"></span></p></div>` : ''}
@@ -921,7 +957,7 @@ async function doneView(id, signal) {
 
   let blob;
   try {
-    blob = await renderPhotostrip(s, { logo: ASSETS.logoFull, hashtag: site.hashtag });
+    blob = await renderPhotostrip(s, { logo: ASSETS.logoFull, hashtag: site.hashtag, handle: site.igHandle });
   } catch (e) {
     console.error(e);
     $('#rendering').innerHTML = `Couldn’t draw the strip on this browser. ${reportLink('Tell us')}.`;
@@ -957,7 +993,7 @@ async function doneView(id, signal) {
     }
     if (TOUCH || IN_APP) { saveSheet(dataUrl, { story }); return 'sheet'; }
     download();
-    toast(story ? `Saved to your Downloads folder. Post it to your Story with ${site.hashtag}.` : 'Saved to your Downloads folder.', { ok: true });
+    toast(story ? `Saved to your Downloads folder. Post it to your Story when you’re ready.` : 'Saved to your Downloads folder.', { ok: true });
     return 'download';
   };
   $('#download').addEventListener('click', async () => {
@@ -966,8 +1002,10 @@ async function doneView(id, signal) {
   });
   $('#share').addEventListener('click', async () => {
     if (!canShare()) return;
-    const method = await save({ story: true });
-    store.logEvent?.('share_story', id, { method });
+    await storySheet(async () => {
+      const method = await save({ story: true });
+      store.logEvent?.('share_story', id, { method });
+    });
   });
   $('#again')?.addEventListener('click', () => {
     sessionStorage.setItem('reconnect.prefill', JSON.stringify({ friendName: s.friendName, gap: 'months', place: s.place }));

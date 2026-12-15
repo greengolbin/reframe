@@ -8,8 +8,8 @@ export const site = {
   tool: 're:frame',
   // TODO(team): confirm the campaign hashtag before launch.
   hashtag: '#ThisIsRandomBut',
-  // TODO(team): confirm the Instagram account people should tag.
-  igHandle: '', // the account handle once the team confirms the account; leave empty to hide
+  // The campaign account people tag. Leave empty to hide.
+  igHandle: '@this.israndombut',
   // TODO(team): confirm with Ms Angie. Shown on About; delete the data by this date.
   retention: '31 January 2027',
   disclaimer:

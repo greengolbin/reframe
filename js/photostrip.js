@@ -191,14 +191,23 @@ export async function renderPhotostrip(strip, assets) {
   ctx.fillText(`${left.who} & ${right.who} · ${month}`, W / 2, y + 18);
   ctx.restore();
 
-  // footer
+  // footer. The pill is the landing spot for Instagram's link sticker: an image can't hold a
+  // tappable link, so the person sharing drags the sticker on top of it.
   ctx.textAlign = 'center';
   ctx.fillStyle = C.plum;
   ctx.font = '600 44px Fredoka';
-  ctx.fillText('we picked up where we left off.', W / 2, H - 170);
+  ctx.fillText('we picked up where we left off.', W / 2, 1600);
+  ctx.fillStyle = C.yellow;
+  roundRect(ctx, W / 2 - 290, 1640, 580, 104, 52);
+  ctx.fill();
+  ctx.fillStyle = C.plum;
+  ctx.textBaseline = 'middle';
+  ctx.font = '600 42px Fredoka';
+  ctx.fillText('make yours on re:frame', W / 2, 1694);
+  ctx.textBaseline = 'alphabetic';
   ctx.font = '500 30px "DM Sans"';
   ctx.fillStyle = C.plumMuted;
-  ctx.fillText(`${assets.hashtag}  ·  made with re:frame`, W / 2, H - 110);
+  ctx.fillText(assets.handle ? `${assets.hashtag}  ·  tag ${assets.handle}` : assets.hashtag, W / 2, 1805);
 
   return new Promise((res) => cv.toBlob((b) => res(b), 'image/png'));
 }
