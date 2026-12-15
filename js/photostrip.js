@@ -205,9 +205,15 @@ export async function renderPhotostrip(strip, assets) {
   ctx.font = '600 42px Fredoka';
   ctx.fillText('make yours on re:frame', W / 2, 1694);
   ctx.textBaseline = 'alphabetic';
+  // Point to the campaign account's bio (not the poster's own), where the link lives.
+  if (assets.handle) {
+    ctx.fillStyle = C.plum;
+    ctx.font = '600 36px "DM Sans"';
+    ctx.fillText(`link in the bio of ${assets.handle}`, W / 2, 1796);
+  }
   ctx.font = '500 30px "DM Sans"';
   ctx.fillStyle = C.plumMuted;
-  ctx.fillText(assets.handle ? `${assets.hashtag}  ·  tag ${assets.handle}` : assets.hashtag, W / 2, 1805);
+  ctx.fillText(assets.hashtag, W / 2, assets.handle ? 1852 : 1805);
 
   return new Promise((res) => cv.toBlob((b) => res(b), 'image/png'));
 }
